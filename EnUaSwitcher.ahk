@@ -1,4 +1,4 @@
-; LayoutFixer: виправляє текст, набраний не в тій розкладці (англійська <-> українська),
+; АнУк перемикач (EnUa Switcher): виправляє текст, набраний не в тій розкладці (англійська <-> українська),
 ; і вставляє готові фрагменти тексту.
 ;
 ; Як це працює
@@ -30,13 +30,13 @@ global SIM := 0   ; лише для /simtest: уявний екран заміс
 
 LoadModel()
 
-; Режим самоперевірки: LayoutFixer.ahk /selftest <вхідний файл> <вихідний файл>
+; Режим самоперевірки: EnUaSwitcher.ahk /selftest <вхідний файл> <вихідний файл>
 if A_Args.Length >= 3 && A_Args[1] = "/selftest" {
     SelfTest(A_Args[2], A_Args[3])
     ExitApp
 }
 
-; Режим імітації: LayoutFixer.ahk /simtest <вихідний файл>. Проганяє сценарії набору без справжніх натискань.
+; Режим імітації: EnUaSwitcher.ahk /simtest <вихідний файл>. Проганяє сценарії набору без справжніх натискань.
 if A_Args.Length >= 2 && A_Args[1] = "/simtest" {
     ; фрагменти для сценаріїв задаємо тут, щоб перевірка не залежала від власного snippets.ini
     G.snips[";thx"] := "Дякую! Гарного дня."
@@ -47,6 +47,7 @@ if A_Args.Length >= 2 && A_Args[1] = "/simtest" {
 }
 
 ReplaceRunningInstance()
+MigrateOldAutostart()
 OnError(LogError)
 EnsureUserFiles()
 LoadSettings()
@@ -521,16 +522,16 @@ UpdateTray() {
         A_TrayMenu.Check("Автовиправлення розкладки")
     else
         A_TrayMenu.Uncheck("Автовиправлення розкладки")
-    if FileExist(A_Startup "\LayoutFixer.lnk")
+    if FileExist(A_Startup "\EnUaSwitcher.lnk")
         A_TrayMenu.Check("Запускати разом із Windows")
     else
         A_TrayMenu.Uncheck("Запускати разом із Windows")
-    A_IconTip := "LayoutFixer: автовиправлення " (CFG.auto ? "увімкнено" : "вимкнено")
+    A_IconTip := "АнУк перемикач: автовиправлення " (CFG.auto ? "увімкнено" : "вимкнено")
 }
 
 ; Рядок для діагностики в меню трею: скільки натискань скрипт вважає справжніми, скільки програмними, скільки слів виправив.
 ShowStats() {
-    MsgBox("Справжніх натискань: " G.physKeys "`nПрограмних (пропущено): " G.injKeys "`nВиправлень: " G.fixes, "LayoutFixer", "Iconi")
+    MsgBox("Справжніх натискань: " G.physKeys "`nПрограмних (пропущено): " G.injKeys "`nВиправлень: " G.fixes, "АнУк перемикач", "Iconi")
 }
 
 ToggleAuto() {
@@ -539,8 +540,21 @@ ToggleAuto() {
     ShowTip("Автовиправлення " (CFG.auto ? "увімкнено" : "вимкнено"), 1200)
 }
 
+; До грудня 2026 програма називалася LayoutFixer. Якщо в автозапуску лишився ярлик зі старою назвою,
+; міняємо його на новий, щоб після перейменування файла автозапуск не зламався.
+MigrateOldAutostart() {
+    old := A_Startup "\LayoutFixer.lnk"
+    if !FileExist(old)
+        return
+    try {
+        FileDelete(old)
+        if !FileExist(A_Startup "\EnUaSwitcher.lnk")
+            FileCreateShortcut(A_ScriptFullPath, A_Startup "\EnUaSwitcher.lnk", A_ScriptDir)
+    }
+}
+
 ToggleAutostart() {
-    lnk := A_Startup "\LayoutFixer.lnk"
+    lnk := A_Startup "\EnUaSwitcher.lnk"
     if FileExist(lnk)
         FileDelete(lnk)
     else
@@ -556,7 +570,7 @@ OpenExceptions() {
 }
 
 Notify(text) {
-    try TrayTip(text, "LayoutFixer")
+    try TrayTip(text, "АнУк перемикач")
 }
 
 LogError(e, mode) {
@@ -725,7 +739,7 @@ Count(name) {
 }
 
 DumpDiag(*) {
-    out := "LayoutFixer diag " FormatTime(, "yyyy-MM-dd HH:mm:ss") ", started " G.started "`n"
+    out := "EnUa Switcher diag " FormatTime(, "yyyy-MM-dd HH:mm:ss") ", started " G.started "`n"
     out .= "auto=" CFG.auto " ignoreInjected=" CFG.ignoreInjected " busy=" G.busy " queue=" G.queue.Length " hook=" (G.ih ? G.ih.InProgress : "none") "`n"
     out .= "keys: physical=" G.physKeys " injected=" G.injKeys " fixes=" G.fixes "`n"
     mods := ""

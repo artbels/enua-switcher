@@ -1,6 +1,6 @@
-; Живий тест LayoutFixer: «набирає» слова так, ніби це робить людина, і перевіряє, що вийшло у вікні.
-; LayoutFixer.ahk має бути запущений з ignore_injected=0 у settings.ini: тест друкує програмно,
-; а з увімкненим фільтром LayoutFixer такі натискання пропускає.
+; Живий тест EnUa Switcher: «набирає» слова так, ніби це робить людина, і перевіряє, що вийшло у вікні.
+; EnUaSwitcher.ahk має бути запущений з ignore_injected=0 у settings.ini: тест друкує програмно,
+; а з увімкненим фільтром EnUa Switcher такі натискання пропускає.
 ; Тест друкує справжні натискання в активне вікно: не запускайте його, поки самі працюєте за комп'ютером.
 ; Сценарії 12 і 13 розраховують на фрагмент ;thx зі зразка snippets.default.ini.
 ; Запуск: AutoHotkey64.exe e2e-test.ahk <файл результату> <gui|chrome> [сценарії через кому]
@@ -10,7 +10,7 @@
 #SingleInstance Force
 #NoTrayIcon
 #WinActivateForce
-SendLevel(1)          ; щоб LayoutFixer бачив ці натискання як справжні
+SendLevel(1)          ; щоб EnUa Switcher бачив ці натискання як справжні
 SetKeyDelay(25, 5)
 SetTitleMatchMode(2)
 
@@ -61,7 +61,7 @@ if MODE = "chrome" {
     if !TARGET
         Finish("NOWINDOW: тестова сторінка в Chrome не відкрилася")
 } else {
-    ui := Gui("+AlwaysOnTop", "LayoutFixer: тест (закриється сам)")
+    ui := Gui("+AlwaysOnTop", "EnUa Switcher: тест (закриється сам)")
     ui.SetFont("s12")
     ed := ui.AddEdit("w560 r3")
     pw := ui.AddEdit("w560 Password")
@@ -189,7 +189,7 @@ Scenario(name, layout, keys, expected, expectLayout, password := false) {
     }
     if !Guard()
         return
-    SendEvent("{End}")          ; скидає буфер LayoutFixer
+    SendEvent("{End}")          ; скидає буфер EnUa Switcher
     Sleep(150)
     i := 1
     while i <= StrLen(keys) {

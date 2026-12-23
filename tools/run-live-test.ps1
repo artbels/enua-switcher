@@ -1,4 +1,4 @@
-# Живий тест LayoutFixer: тимчасово вимикає фільтр програмних натискань, проганяє e2e-test.ahk
+# Живий тест EnUa Switcher: тимчасово вимикає фільтр програмних натискань, проганяє e2e-test.ahk
 # у власному віконці та на тестовій сторінці Chrome, знімає діагностику й повертає все як було.
 # Запуск: powershell -File run-live-test.ps1 [gui|chrome|both] [сценарії через кому]
 param([string]$Target = "both", [string]$Only = "")
@@ -9,10 +9,10 @@ $ini = Join-Path $root "settings.ini"
 $orig = [IO.File]::ReadAllText($ini, [Text.Encoding]::UTF8)
 
 # Запускаємо через Провідник, а не напряму. Процес, запущений напряму, належить до дерева процесів того,
-# хто запустив тест (наприклад, застосунку Claude), і гине разом із ним: так LayoutFixer зник із трею
+# хто запустив тест (наприклад, застосунку Claude), і гине разом із ним: так EnUa Switcher зник із трею
 # 14.11.2026, коли Claude оновився й перезапустився.
 function Restart-Fixer {
-    Start-Process -FilePath explorer.exe -ArgumentList "`"$root\LayoutFixer.ahk`""
+    Start-Process -FilePath explorer.exe -ArgumentList "`"$root\EnUaSwitcher.ahk`""
     Start-Sleep -Seconds 4
 }
 

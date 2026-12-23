@@ -1,33 +1,33 @@
-# ghbdsn
+# EnUa Switcher
 
-`ghbdsn` is what you get when you type «привіт» ("hi" in Ukrainian) with the English layout on. LayoutFixer fixes that for you as you type. English ↔ Ukrainian, Windows, open source.
+`ghbdsn` is what you get when you type «привіт» ("hi" in Ukrainian) with the English layout on. EnUa Switcher fixes that for you as you type. English ↔ Ukrainian, Windows, open source. The Ukrainian name is «АнУк перемикач».
 
 ```
 ghbdsn zr cghfdb   →   привіт як справи
 руддщ цщкдв        →   hello world
 ```
 
-You type without looking at the language indicator. A few letters in, LayoutFixer notices that the current layout produces gibberish while the other one produces a real word. It erases what you typed, retypes it correctly and switches the layout.
+You type without looking at the language indicator. A few letters in, EnUa Switcher notices that the current layout produces gibberish while the other one produces a real word. It erases what you typed, retypes it correctly and switches the layout.
 
-**[Try it in the browser](https://artbels.github.io/ghbdsn/)** without installing anything (the page is in Ukrainian). [Українська версія](README.md)
+**[Try it in the browser](https://artbels.github.io/enua-switcher/)** without installing anything (the page is in Ukrainian). [Українська версія](README.md)
 
 ## Why another switcher
 
-Punto Switcher did this well for years, but it is closed source, owned by Yandex and built for Russian. A program that sees every keystroke should be readable. LayoutFixer is a single AutoHotkey script of about 1,400 lines with no network calls at all.
+Punto Switcher did this well for years, but it is closed source, owned by Yandex and built for Russian. A program that sees every keystroke should be readable. EnUa Switcher is a single AutoHotkey script of about 1,400 lines with no network calls at all.
 
 ## Install
 
 Paste into PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/artbels/ghbdsn/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/artbels/enua-switcher/main/install.ps1 | iex
 ```
 
-It installs [AutoHotkey v2](https://www.autohotkey.com/) through winget if needed, puts LayoutFixer into `%LOCALAPPDATA%\LayoutFixer`, adds it to startup and launches it. Run the same command to update; your settings are kept. Read [install.ps1](install.ps1) first, it is short.
+It installs [AutoHotkey v2](https://www.autohotkey.com/) through winget if needed, puts EnUa Switcher into `%LOCALAPPDATA%\EnUaSwitcher`, adds it to startup and launches it. Run the same command to update; your settings are kept. Read [install.ps1](install.ps1) first, it is short.
 
-Or clone the repository, install AutoHotkey v2 and run `install.cmd`, or just start `LayoutFixer.ahk` from any folder.
+Or clone the repository, install AutoHotkey v2 and run `install.cmd`, or just start `EnUaSwitcher.ahk` from any folder.
 
-To remove it, run `%LOCALAPPDATA%\LayoutFixer\uninstall.cmd`.
+To remove it, run `%LOCALAPPDATA%\EnUaSwitcher\uninstall.cmd`.
 
 Requires Windows 10 or 11 with an English and a Ukrainian layout. The tray menu and comments are in Ukrainian.
 
@@ -82,7 +82,7 @@ Keystrokes are kept in memory only, for the last few words. The script writes to
 
 ## Make it yours
 
-Treat LayoutFixer as a base you can adapt. Everything it relies on is plain text: dictionaries, names, tech words, exceptions, thresholds. You do not have to be a programmer: open the repository folder in [Claude Code](https://claude.com/claude-code) or another AI assistant and say what you need, for example "add my project names so it leaves them alone" or "it breaks the word X, find out why and fix it". `tools/evaluate.js` shows whether quality dropped and `tools/parity.js` whether the script still matches the reference. Pull requests are welcome.
+Treat EnUa Switcher as a base you can adapt. Everything it relies on is plain text: dictionaries, names, tech words, exceptions, thresholds. You do not have to be a programmer: open the repository folder in [Claude Code](https://claude.com/claude-code) or another AI assistant and say what you need, for example "add my project names so it leaves them alone" or "it breaks the word X, find out why and fix it". `tools/evaluate.js` shows whether quality dropped and `tools/parity.js` whether the script still matches the reference. Pull requests are welcome.
 
 ## License
 

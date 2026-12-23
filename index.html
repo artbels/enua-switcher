@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ghbdsn: спробуйте автовиправлення розкладки</title>
-<meta name="description" content="Демо LayoutFixer у браузері: наберіть «ghbdsn» і подивіться, як воно стає «привіт». Автовиправлення розкладки англійська ↔ українська для Windows, відкритий код.">
-<link rel="canonical" href="https://artbels.github.io/ghbdsn/">
+<title>АнУк перемикач: спробуйте автовиправлення розкладки</title>
+<meta name="description" content="Демо АнУк перемикача (EnUa Switcher) у браузері: наберіть «ghbdsn» і подивіться, як воно стає «привіт». Автовиправлення розкладки англійська ↔ українська для Windows, відкритий код.">
+<link rel="canonical" href="https://artbels.github.io/enua-switcher/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://artbels.github.io/ghbdsn/">
+<meta property="og:url" content="https://artbels.github.io/enua-switcher/">
 <meta property="og:locale" content="uk_UA">
-<meta property="og:title" content="ghbdsn → привіт">
+<meta property="og:title" content="АнУк перемикач: ghbdsn → привіт">
 <meta property="og:description" content="Автовиправлення розкладки англійська ↔ українська для Windows. Спробуйте просто в браузері.">
-<meta property="og:image" content="https://artbels.github.io/ghbdsn/og.png">
+<meta property="og:image" content="https://artbels.github.io/enua-switcher/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="ghbdsn перетворюється на «привіт»: автовиправлення розкладки">
+<meta property="og:image:alt" content="АнУк перемикач: ghbdsn перетворюється на «привіт»: автовиправлення розкладки">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://artbels.github.io/ghbdsn/og.png">
+<meta name="twitter:image" content="https://artbels.github.io/enua-switcher/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;800&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -47,6 +47,8 @@
   header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 22px 0 0; }
   .mark { font: 600 15px/1 var(--mono); letter-spacing: -0.02em; text-decoration: none; }
   .mark b { color: var(--cyr); font-weight: 600; }
+  .mark .brand { font: 800 17px/1 var(--sans); letter-spacing: -0.02em; margin-right: 12px; }
+  .mark .eg { color: var(--muted); }
   .top nav { display: flex; gap: 20px; font-size: 15px; }
 
   h1 { font: 800 clamp(34px, 6.4vw, 60px)/1.02 var(--sans); letter-spacing: -0.035em; margin: 56px 0 14px; max-width: 13em; text-wrap: balance; }
@@ -114,6 +116,7 @@
     h1 { margin-top: 40px; }
     section.more { grid-template-columns: minmax(0, 1fr); }
     .top nav a.hide-s { display: none; }
+    .mark .eg { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .caret { animation: none; }
@@ -124,16 +127,16 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="mark" href="https://github.com/artbels/ghbdsn" aria-label="ghbdsn на GitHub">ghbdsn <span aria-hidden="true">→</span> <b>привіт</b></a>
+    <a class="mark" href="https://github.com/artbels/enua-switcher" aria-label="АнУк перемикач на GitHub"><span class="brand">АнУк перемикач</span> <span class="eg" aria-hidden="true">ghbdsn → <b>привіт</b></span></a>
     <nav>
       <a class="hide-s" href="#install">Встановити</a>
-      <a href="https://github.com/artbels/ghbdsn" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://github.com/artbels/enua-switcher" target="_blank" rel="noopener noreferrer">GitHub</a>
     </nav>
   </header>
 
   <main>
     <h1>Пишіть, не дивлячись на розкладку</h1>
-    <p class="lede">LayoutFixer помічає слово, набране не тією мовою, виправляє його й сам перемикає розкладку. <strong>Англійська ↔ українська, Windows, відкритий код.</strong></p>
+    <p class="lede">АнУк перемикач помічає слово, набране не тією мовою, виправляє його й сам перемикає розкладку. <strong>Англійська ↔ українська, Windows, відкритий код.</strong></p>
 
     <div class="stage" id="stage">
       <div class="stage-head">
@@ -167,10 +170,10 @@
       </div>
       <div id="install">
         <h2>Встановити на Windows</h2>
-        <p>Вставте в PowerShell. Скрипт поставить AutoHotkey, якщо його немає, додасть LayoutFixer в автозапуск і запустить.</p>
-        <div class="cmd"><code id="cmd">irm https://raw.githubusercontent.com/artbels/ghbdsn/main/install.ps1 | iex</code></div>
+        <p>Вставте в PowerShell. Скрипт поставить AutoHotkey, якщо його немає, додасть АнУк перемикач в автозапуск і запустить.</p>
+        <div class="cmd"><code id="cmd">irm https://raw.githubusercontent.com/artbels/enua-switcher/main/install.ps1 | iex</code></div>
         <button type="button" class="copy" id="copy">Скопіювати команду</button>
-        <p>Це один скрипт без жодного мережевого виклику. Усередині звичайні текстові довідники, тож його легко допрацювати під себе: попросіть Claude Code додати ваші слова чи винятки. <a href="https://github.com/artbels/ghbdsn" target="_blank" rel="noopener noreferrer">Код і опис на GitHub</a>.</p>
+        <p>Це один скрипт без жодного мережевого виклику. Усередині звичайні текстові довідники, тож його легко допрацювати під себе: попросіть Claude Code додати ваші слова чи винятки. <a href="https://github.com/artbels/enua-switcher" target="_blank" rel="noopener noreferrer">Код і опис на GitHub</a>.</p>
       </div>
     </section>
   </main>
@@ -210,7 +213,7 @@
   const other = (lay) => (lay === 'en' ? 'uk' : 'en');
   const show = (us, lay) => (lay === 'uk' ? det.toUk(us) : us);
 
-  // ---------- логіка набору (спрощена версія того, що робить LayoutFixer.ahk) ----------
+  // ---------- логіка набору (спрощена версія того, що робить EnUaSwitcher.ahk) ----------
   function ctxConfident() {
     const prev = S.tokens[S.tokens.length - 1];
     return !!prev && (prev.status === 'keep' || prev.status === 'fixed') && prev.sep.length === 1;

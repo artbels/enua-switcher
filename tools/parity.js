@@ -1,5 +1,5 @@
 'use strict';
-// Перевіряє, що розпізнавач у LayoutFixer.ahk дає ті самі відповіді, що еталон у lib.js.
+// Перевіряє, що розпізнавач у EnUaSwitcher.ahk дає ті самі відповіді, що еталон у lib.js.
 // Запуск: node parity.js <corpusDir> <tmpDir>
 const fs = require('fs');
 const path = require('path');
@@ -62,7 +62,7 @@ fs.writeFileSync(inFile, cases.map((c) => c.join('\t')).join('\n') + '\n', 'utf8
 if (fs.existsSync(outFile)) fs.unlinkSync(outFile);
 
 const t0 = Date.now();
-execFileSync('C:\\Program Files\\AutoHotkey\\v2\\AutoHotkey64.exe', ['/ErrorStdOut', path.join(root, 'LayoutFixer.ahk'), '/selftest', inFile, outFile], { stdio: 'inherit' });
+execFileSync('C:\\Program Files\\AutoHotkey\\v2\\AutoHotkey64.exe', ['/ErrorStdOut', path.join(root, 'EnUaSwitcher.ahk'), '/selftest', inFile, outFile], { stdio: 'inherit' });
 const ms = Date.now() - t0;
 const got = fs.readFileSync(outFile, 'utf8').split('\n').filter(Boolean);
 let diff = 0;

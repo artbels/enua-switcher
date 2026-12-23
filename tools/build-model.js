@@ -1,5 +1,5 @@
 'use strict';
-// Збирає модель для LayoutFixer.ahk у теку model поруч зі скриптом.
+// Збирає модель для EnUaSwitcher.ahk у теку model поруч зі скриптом.
 // Запуск: node build-model.js <corpusDir>
 const fs = require('fs');
 const path = require('path');
