@@ -47,7 +47,7 @@ if A_Args.Length >= 2 && A_Args[1] = "/simtest" {
 }
 
 ReplaceRunningInstance()
-MigrateOldAutostart()
+MigrateAutostart()
 OnError(LogError)
 EnsureUserFiles()
 LoadSettings()
@@ -482,7 +482,8 @@ LoadExceptions() {
     }
 }
 
-FindLayouts() {
+; Одразу після входу у Windows розкладки можуть ще не завантажитися, тому до 30 с пробуємо знову.
+FindLayouts(tries := 15) {
     n := DllCall("GetKeyboardLayoutList", "int", 0, "ptr", 0)
     buf := Buffer(A_PtrSize * n, 0)
     DllCall("GetKeyboardLayoutList", "int", n, "ptr", buf)
@@ -494,7 +495,11 @@ FindLayouts() {
         else if lang = 0x422 && !M.hkl.Has("uk")
             M.hkl["uk"] := hkl
     }
-    if !M.hkl.Has("en") || !M.hkl.Has("uk")
+    if M.hkl.Has("en") && M.hkl.Has("uk")
+        return
+    if tries > 0
+        SetTimer(FindLayouts.Bind(tries - 1), -2000)
+    else
         Notify("Не знайдено англійську або українську розкладку: автовиправлення не працюватиме.")
 }
 
@@ -522,7 +527,7 @@ UpdateTray() {
         A_TrayMenu.Check("Автовиправлення розкладки")
     else
         A_TrayMenu.Uncheck("Автовиправлення розкладки")
-    if FileExist(A_Startup "\EnUaSwitcher.lnk")
+    if AutostartEnabled()
         A_TrayMenu.Check("Запускати разом із Windows")
     else
         A_TrayMenu.Uncheck("Запускати разом із Windows")
@@ -540,25 +545,89 @@ ToggleAuto() {
     ShowTip("Автовиправлення " (CFG.auto ? "увімкнено" : "вимкнено"), 1200)
 }
 
-; До грудня 2026 програма називалася LayoutFixer. Якщо в автозапуску лишився ярлик зі старою назвою,
-; міняємо його на новий, щоб після перейменування файла автозапуск не зламався.
-MigrateOldAutostart() {
-    old := A_Startup "\LayoutFixer.lnk"
-    if !FileExist(old)
-        return
+; Автозапуск: завдання «EnUaSwitcher» у Планувальнику Windows, яке стартує одразу після входу.
+; Ярлик у теці автозапуску лише запасний варіант: Windows доходить до нього, коли по черзі запустить
+; решту програм (OneDrive, Google Drive, Viber тощо), і перемикач з'являвся через 3 хвилини після входу.
+AutostartEnabled() {
+    return FileExist(A_Startup "\EnUaSwitcher.lnk") || AutostartTaskExists()
+}
+
+AutostartTaskExists() {
     try {
-        FileDelete(old)
-        if !FileExist(A_Startup "\EnUaSwitcher.lnk")
-            FileCreateShortcut(A_ScriptFullPath, A_Startup "\EnUaSwitcher.lnk", A_ScriptDir)
+        svc := ComObject("Schedule.Service")
+        svc.Connect()
+        task := svc.GetFolder("\").GetTask("EnUaSwitcher")
+        return InStr(task.Definition.Actions.Item(1).Arguments, A_ScriptFullPath) > 0
+    }
+    return false
+}
+
+EnableAutostart() {
+    lnk := A_Startup "\EnUaSwitcher.lnk"
+    try {
+        svc := ComObject("Schedule.Service")
+        svc.Connect()
+        user := svc.ConnectedDomain "\" svc.ConnectedUser
+        def := svc.NewTask(0)
+        def.RegistrationInfo.Description := "АнУк перемикач (EnUa Switcher): запуск одразу після входу у Windows"
+        s := def.Settings
+        s.DisallowStartIfOnBatteries := false
+        s.StopIfGoingOnBatteries := false
+        s.ExecutionTimeLimit := "PT0S"   ; без обмеження часу роботи
+        s.Priority := 4                  ; звичайний пріоритет, типовий для завдань нижчий
+        trigger := def.Triggers.Create(9)   ; вхід у систему
+        trigger.UserId := user
+        action := def.Actions.Create(0)
+        action.Path := A_AhkPath
+        action.Arguments := '"' A_ScriptFullPath '"'
+        action.WorkingDirectory := A_ScriptDir
+        svc.GetFolder("\").RegisterTaskDefinition("EnUaSwitcher", def, 6, user, , 3)
+    } catch {
+        ; Планувальник недоступний (наприклад, заборонений політикою): лишаємо звичайний ярлик
+        if !FileExist(lnk)
+            try FileCreateShortcut(A_ScriptFullPath, lnk, A_ScriptDir)
+        return
+    }
+    if FileExist(lnk)
+        try FileDelete(lnk)
+}
+
+DisableAutostart() {
+    lnk := A_Startup "\EnUaSwitcher.lnk"
+    if FileExist(lnk)
+        try FileDelete(lnk)
+    if AutostartTaskExists() {
+        svc := ComObject("Schedule.Service")
+        svc.Connect()
+        try svc.GetFolder("\").DeleteTask("EnUaSwitcher", 0)
     }
 }
 
+; Ярлик автозапуску (його створює install.ps1 і створювали старіші версії, також під назвою LayoutFixer)
+; замінюємо завданням у Планувальнику. Якщо ярлика немає, нічого не вмикаємо: автозапуск міг вимкнути користувач.
+MigrateAutostart() {
+    found := false
+    for name in ["LayoutFixer", "EnUaSwitcher"] {
+        lnk := A_Startup "\" name ".lnk"
+        if !FileExist(lnk)
+            continue
+        target := ""
+        try FileGetShortcut(lnk, &target)
+        if name = "LayoutFixer" {
+            try FileDelete(lnk)
+            found := true
+        } else if target = A_ScriptFullPath
+            found := true
+    }
+    if found
+        EnableAutostart()
+}
+
 ToggleAutostart() {
-    lnk := A_Startup "\EnUaSwitcher.lnk"
-    if FileExist(lnk)
-        FileDelete(lnk)
+    if AutostartEnabled()
+        DisableAutostart()
     else
-        FileCreateShortcut(A_ScriptFullPath, lnk, A_ScriptDir)
+        EnableAutostart()
     UpdateTray()
 }
 

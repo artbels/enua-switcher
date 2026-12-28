@@ -1,5 +1,5 @@
 # АнУк перемикач (EnUa Switcher): видалення.
-# Зупиняє програму, прибирає ярлик з автозапуску й видаляє файли програми.
+# Зупиняє програму, прибирає її з автозапуску (завдання в Планувальнику та ярлик) й видаляє файли програми.
 # Ваші settings.ini, snippets.ini та exceptions.txt лишає; з параметром -All видаляє й їх разом із текою.
 # AutoHotkey не чіпає: його можна прибрати окремо через «Програми та компоненти».
 param(
@@ -24,6 +24,10 @@ function Uninstall-EnUaSwitcher {
     if (Test-Path $lnk) {
         $target = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath
         if ($target -eq $script) { Remove-Item $lnk -Force }
+    }
+    $task = Get-ScheduledTask -TaskName 'EnUaSwitcher' -TaskPath '\' -ErrorAction SilentlyContinue
+    if ($task -and $task.Actions[0].Arguments -like "*$script*") {
+        Unregister-ScheduledTask -InputObject $task -Confirm:$false
     }
 
     if ($All) {
