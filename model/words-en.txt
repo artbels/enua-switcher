@@ -2117,6 +2117,7 @@ aphrodisiac
 aphrodisiacs
 aphrodite
 apiece
+apis
 aplenty
 apnea
 apocalypse
@@ -2903,6 +2904,7 @@ asylum
 asylums
 asymmetrical
 asymmetry
+async
 asystole
 atacama
 atahualpa
@@ -3295,6 +3297,7 @@ axel
 axelrod
 axes
 axiom
+axios
 axis
 axle
 ayah
@@ -4147,6 +4150,7 @@ bazaar
 baze
 bazooka
 bazookas
+bbox
 beach
 beached
 beaches
@@ -8211,7 +8215,6 @@ celso
 celtic
 celtics
 celts
-celty
 cemal
 cement
 cemented
@@ -9157,6 +9160,7 @@ cicely
 cicero
 cici
 cider
+cidr
 ciel
 cielo
 ciera
@@ -9656,6 +9660,7 @@ clyde
 cmdr
 cmon
 cname
+cnbc
 cnst
 coach
 coached
@@ -11985,6 +11990,8 @@ crystalline
 crystallized
 crystals
 csis
+csrf
+csvs
 cthulhu
 cuando
 cuatro
@@ -12655,7 +12662,9 @@ dazzled
 dazzles
 dazzling
 dcfs
+dcterms
 dddd
+ddos
 deac
 deacon
 deacons
@@ -14522,6 +14531,8 @@ djibouti
 djibril
 djing
 djinn
+dkim
+dmarc
 dmitri
 dmitry
 doable
@@ -15617,6 +15628,7 @@ eccentricity
 eccles
 ecclesiastes
 ecclesiastical
+ecdsa
 echelon
 echidna
 echigo
@@ -16614,6 +16626,7 @@ epoch
 epoxy
 eppes
 epps
+epsg
 epsilon
 epsom
 epstein
@@ -16759,6 +16772,7 @@ escorts
 escrow
 escudos
 esha
+esim
 esketh
 eskil
 eskimo
@@ -20341,6 +20355,7 @@ geographic
 geographical
 geographically
 geography
+geojson
 geol
 geologic
 geological
@@ -20630,6 +20645,7 @@ gist
 gita
 gitano
 github
+gitlab
 gitmo
 gitte
 gittes
@@ -21630,6 +21646,7 @@ grows
 growth
 growths
 grozny
+grpc
 grrr
 grrrr
 grub
@@ -24331,6 +24348,7 @@ iain
 ianto
 iarge
 iast
+iban
 iben
 iberian
 ibex
@@ -24557,6 +24575,7 @@ imbedded
 imbibe
 imbue
 imbued
+imei
 imelda
 imhotep
 imitate
@@ -25936,6 +25955,7 @@ isaiah
 isak
 isamu
 isao
+isbn
 iscariot
 ischemic
 iseshima
@@ -28965,6 +28985,7 @@ leicester
 leicestershire
 leiden
 leidner
+leif
 leigh
 leighton
 leila
@@ -33631,6 +33652,7 @@ mozambique
 mozart
 mozzarella
 mozzie
+mqtt
 mris
 mrsa
 msnbc
@@ -35528,7 +35550,6 @@ octavia
 octavian
 octavio
 octavius
-octb
 october
 octopus
 octopuses
@@ -37322,6 +37343,7 @@ payson
 payton
 pazzi
 pbht
+pdfs
 peabody
 peace
 peaceable
@@ -37885,6 +37907,7 @@ pfff
 pffft
 pfft
 pfizer
+pgsql
 phaedra
 phalanges
 phalanx
@@ -38394,7 +38417,6 @@ placed
 placement
 placements
 placenta
-placental
 places
 placid
 placido
@@ -41483,6 +41505,7 @@ redid
 redirect
 redirected
 redirecting
+redis
 rediscover
 rediscovered
 rediscovering
@@ -41651,6 +41674,7 @@ regenerative
 regent
 regents
 regex
+regexp
 reggae
 reggie
 reggio
@@ -43634,7 +43658,6 @@ ryuzaki
 saab
 saad
 saahil
-saajan
 saami
 saar
 saara
@@ -48140,6 +48163,7 @@ spyglass
 spying
 spyros
 spyware
+sqlite
 squab
 squabble
 squabbles
@@ -53962,6 +53986,7 @@ urination
 urine
 urkel
 urko
+urls
 urmi
 urmila
 urns
@@ -54035,6 +54060,7 @@ uttered
 uttering
 utterly
 utters
+uuid
 uxbridge
 uzbek
 uzbekistan
@@ -54296,6 +54322,7 @@ vaya
 vayu
 vaziri
 vazquez
+vcpu
 vcrs
 veal
 vecchio
@@ -55459,6 +55486,7 @@ webcam
 webcast
 weber
 webhook
+webp
 webs
 website
 websites
@@ -57165,6 +57193,7 @@ ziad
 zidane
 ziegfeld
 ziegler
+zigbee
 ziggy
 zigzag
 zigzagging

@@ -33,6 +33,7 @@ const decorate = (us) => {
   if (r < 0.40) return us + '/';
   if (r < 0.43) return '"' + us + '"';
   if (r < 0.46) return us + '?';
+  if (r < 0.47) return '`' + us + '`';
   if (r < 0.48) return us + '1';
   if (r < 0.50) return us.slice(0, 2) + us.slice(2, 3).toUpperCase() + us.slice(3);
   return us;
@@ -42,6 +43,7 @@ for (const [list, lang] of [[wordsEn, 'en'], [wordsUk, 'uk']]) {
     const us = decorate(lang === 'en' ? w : det.toUs(w));
     for (const cur of ['en', 'uk']) {
       for (let k = 1; k <= us.length; k++) add(us.slice(0, k), cur, false, false);
+      if (us.length >= 3) add(us.slice(0, 3), cur, false, true);
       add(us, cur, true, false);
       add(us, cur, true, true);
     }

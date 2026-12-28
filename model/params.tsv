@@ -1,3 +1,4 @@
+minLenStart	3
 minLenMid	4
 dKnown4	150
 dKnown	0
@@ -5,8 +6,8 @@ dKnownFinal	-100
 minLenNgram	5
 minLenNgramFinal	4
 aMinNgram	-420
-mMinNgram	-900
-dNgram	450
+mMinNgram	-1100
+dNgram	250
 keepAvg	-450
 invalidScore	-2000
 shortMinPpm	40

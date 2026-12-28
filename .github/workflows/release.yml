@@ -1,0 +1,89 @@
+# Збирає установник із цього репозиторію на чистій машині GitHub, перевіряє його й викладає в Releases.
+# Тег v1.0.2: збирає, перевіряє й викладає. Гілка build/… або запуск вручну: лише збирає й перевіряє.
+name: Installer
+
+on:
+  push:
+    tags: ['v*']
+    branches: ['build/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+env:
+  AHK_VERSION: '2.0.35'
+  AHK_SHA256: 'd7f5b40cfadcdab20cf3f1534d0a27bc7cc1a269731e4c4dad8525ca018f1e45'
+
+jobs:
+  build:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Версія
+        run: |
+          $v = [regex]::Match((Get-Content EnUaSwitcher.ahk -Raw), 'global VERSION := "([\d.]+)"').Groups[1].Value
+          if (-not $v) { throw 'У EnUaSwitcher.ahk немає VERSION' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") { throw "Тег $env:GITHUB_REF_NAME, а версія в програмі $v" }
+          "APP_VERSION=$v" >> $env:GITHUB_ENV
+
+      - name: Офіційний AutoHotkey
+        run: |
+          New-Item -ItemType Directory build | Out-Null
+          $base = 'https://github.com/AutoHotkey/AutoHotkey'
+          Invoke-WebRequest "$base/releases/download/v$env:AHK_VERSION/AutoHotkey_$env:AHK_VERSION.zip" -OutFile build\ahk.zip
+          $hash = (Get-FileHash build\ahk.zip -Algorithm SHA256).Hash
+          if ($hash -ne $env:AHK_SHA256) { throw "Контрольна сума AutoHotkey не збігається: $hash" }
+          Expand-Archive build\ahk.zip build\ahk
+          Copy-Item build\ahk\AutoHotkey64.exe, build\ahk\license.txt build
+          # AutoHotkey поширюється за GPL: поруч з установником викладаємо і його вихідний код
+          Invoke-WebRequest "$base/archive/refs/tags/v$env:AHK_VERSION.zip" -OutFile "build\AutoHotkey-$env:AHK_VERSION-source.zip"
+
+      - name: Сценарії набору
+        run: |
+          $out = Join-Path $PWD 'build\simtest.txt'
+          $p = Start-Process build\AutoHotkey64.exe -ArgumentList '/ErrorStdOut', "`"$PWD\EnUaSwitcher.ahk`"", '/simtest', "`"$out`"" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'simtest завис' }
+          Get-Content $out | Where-Object { $_ -notlike 'PASS*' }
+          if ((Get-Content $out -Tail 1) -notlike 'failed: 0 of*') { exit 1 }
+
+      - name: Збірка установника
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DAppVer=$env:APP_VERSION" installer\setup.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Перевірка встановлення, оновлення й видалення
+        run: ./installer/test-install.ps1 -Setup "$PWD\build\EnUaSwitcher-Setup.exe"
+
+      - name: Журнали установника
+        if: failure()
+        run: Get-ChildItem $env:TEMP -Filter 'setup*.log' | ForEach-Object { "=== $($_.Name)"; Get-Content $_.FullName }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EnUaSwitcher-Setup
+          path: build/EnUaSwitcher-Setup.exe
+
+      - name: Підтвердження походження
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: build/EnUaSwitcher-Setup.exe
+
+      - name: Реліз
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $sha = (Get-FileHash build\EnUaSwitcher-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          $notes = "installer/notes/v$env:APP_VERSION.md"
+          $body = (Test-Path $notes) ? (Get-Content $notes -Raw) : ''
+          $body += "`n`nSHA-256 установника: ``$sha```n`nУстановник зібрано з цього репозиторію: [журнал збірки]($env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID). Усередині офіційний AutoHotkey $env:AHK_VERSION (GPL-2.0), його код додано поруч.`n"
+          Set-Content build\notes.md $body
+          gh release create $env:GITHUB_REF_NAME build\EnUaSwitcher-Setup.exe "build\AutoHotkey-$env:AHK_VERSION-source.zip" --title "АнУк перемикач $env:APP_VERSION" --notes-file build\notes.md

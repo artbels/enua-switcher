@@ -12,15 +12,16 @@
 ; exceptions.txt (слова, які не треба виправляти; поповнюється сам, коли ви скасовуєте виправлення).
 
 #Requires AutoHotkey v2.0
-#SingleInstance Off   ; попередню копію замінюємо самі (ReplaceRunningInstance), щоб перевірочні режими її не зупиняли
+#SingleInstance Off   ; попередню копію замінюємо самі (CloseOthers), щоб перевірочні режими її не зупиняли
 Persistent
 SetWorkingDir(A_ScriptDir)
 Thread("Interrupt", 0)
 CoordMode("ToolTip", "Screen")
 CoordMode("Caret", "Screen")
 
-global EN_LEAD := "([{<`"'"
-global EN_TRAIL := ".,;:!?)]}>`"'"
+global VERSION := "1.0.2"
+global EN_LEAD := "([{<`"'``*_/#@~"
+global EN_TRAIL := ".,;:!?)]}>`"'``*_~"
 global M := { us2uk: Map(), uk2us: Map(), scMap: Map(), usKey: Map(), p: Map(), protected: Map(), learned: [], hkl: Map() }
 global CFG := { auto: true, hotkeyConvert: "Pause", doubleShift: true, hotkeyToggle: "^!k", tooltip: true, passwordCheck: true, ignoreInjected: true, exclude: Map() }
 global G := { queue: [], busy: false, tokens: [], cur: NewToken(), epoch: 0, hwnd: 0, allowed: true
@@ -41,12 +42,23 @@ if A_Args.Length >= 2 && A_Args[1] = "/simtest" {
     ; фрагменти для сценаріїв задаємо тут, щоб перевірка не залежала від власного snippets.ini
     G.snips[";thx"] := "Дякую! Гарного дня."
     G.snipsWord["cbn"] := "example.com/cabinet"
-    FindLayouts()
+    M.hkl := Map("en", 1, "uk", 1)   ; справжні розкладки в імітації не потрібні
     SimTest(A_Args[2])
     ExitApp
 }
 
-ReplaceRunningInstance()
+; Для установника: EnUaSwitcher.ahk /autostart on|off вмикає чи вимикає запуск разом із Windows, /quit зупиняє програму.
+if A_Args.Length && (A_Args[1] = "/autostart" || A_Args[1] = "/quit") {
+    if A_Args[1] = "/quit"
+        CloseOthers(A_ScriptFullPath)
+    else if A_Args.Length >= 2 && A_Args[2] = "on"
+        EnableAutostart()
+    else
+        DisableAutostart()
+    ExitApp
+}
+
+CloseOthers()
 MigrateAutostart()
 OnError(LogError)
 EnsureUserFiles()
@@ -85,7 +97,7 @@ LoadModel() {
         M.usKey[en[1]] := [Integer("0x" sc), false], M.usKey[en[2]] := [Integer("0x" sc), true]
     }
     for lang in ["en", "uk"] {
-        L := { tri: Map(), ctx: Map(), def: -500, words: [], short: Map() }
+        L := { tri: Map(), ctx: Map(), def: -500, words: [], short: Map(), start: Map() }
         Loop Parse FileRead(dir "tri-" lang ".tsv", "UTF-8"), "`n", "`r" {
             if A_LoopField = ""
                 continue
@@ -107,6 +119,10 @@ LoadModel() {
                 continue
             pos := InStr(A_LoopField, "`t", , -1)
             L.short[SubStr(A_LoopField, 1, pos - 1)] := Float(SubStr(A_LoopField, pos + 1))
+        }
+        Loop Parse FileRead(dir "start-" lang ".txt", "UTF-8"), "`n", "`r" {
+            if A_LoopField != ""
+                L.start[A_LoopField] := true
         }
         L.words := StrSplit(RTrim(FileRead(dir "words-" lang ".txt", "UTF-8"), "`r`n"), "`n", "`r")
         M.%lang% := L
@@ -270,8 +286,12 @@ Verdict(us, cur, final, ctxConfident := false) {
     exc := curLen > 0 && IsException(cCur.s, final)
 
     if L <= 3 {
+        ; Характерний початок («при», «the»): такі три літери в одній мові звичні, а в іншій слів на них немає.
+        ; Після слова, яке впевнено належить поточній розкладці, не поспішаємо: вирішить четверта літера або пробіл.
         if !final
-            return "unsure"
+            return (L = p["minLenStart"] && StrLen(us) = L && !ctxConfident && !exc && M.%alt%.start.Has(cAlt.s)) ? "switch" : "unsure"
+        if curLen >= 4 && IsKnown(cur, cCur.s)
+            return "keep"   ; «сім'ї» в англійській розкладці читається як «csv» з розділовими знаками
         fa := ShortPpm(alt, cAlt.s)
         fc := curLen > 0 ? ShortPpm(cur, cCur.s) : 0
         ; Після слова, яке впевнено належить поточній розкладці, вимоги суворіші, але виправлення не вимкнене:
@@ -331,11 +351,12 @@ SelfTest(inFile, outFile) {
 
 ; ============================================================ налаштування
 
-; Закриває раніше запущену копію цього самого скрипта (те, що робить #SingleInstance Force).
+; Закриває раніше запущену копію (те, що робить #SingleInstance Force), навіть якщо вона лежить в іншій теці:
+; дві копії виправляли б одне слово двічі.
 ; Робимо це самі й лише при звичайному запуску: /selftest і /simtest не повинні зупиняти робочу копію.
-ReplaceRunningInstance() {
+CloseOthers(title := "\EnUaSwitcher.ahk") {
     DetectHiddenWindows(true)
-    for hwnd in WinGetList(A_ScriptFullPath " ahk_class AutoHotkey") {
+    for hwnd in WinGetList(title " ahk_class AutoHotkey") {
         if hwnd = A_ScriptHwnd
             continue
         try {
@@ -343,6 +364,7 @@ ReplaceRunningInstance() {
             PostMessage(0x10, 0, 0, , "ahk_id " hwnd)   ; WM_CLOSE
             if !WinWaitClose("ahk_id " hwnd, , 2)
                 ProcessClose(pid)
+            ProcessWaitClose(pid, 3)
         }
     }
     DetectHiddenWindows(false)
@@ -518,6 +540,8 @@ BuildTray() {
     A_TrayMenu.Add("Запускати разом із Windows", (*) => ToggleAutostart())
     A_TrayMenu.Add("Перезапустити (застосувати зміни)", (*) => Reload())
     A_TrayMenu.Add("Вийти", (*) => ExitApp())
+    A_TrayMenu.Add()
+    A_TrayMenu.Add("Версія " VERSION, (*) => Run("https://github.com/artbels/enua-switcher/releases"))
     A_TrayMenu.Default := "Автовиправлення розкладки"
     UpdateTray()
 }
@@ -808,7 +832,7 @@ Count(name) {
 }
 
 DumpDiag(*) {
-    out := "EnUa Switcher diag " FormatTime(, "yyyy-MM-dd HH:mm:ss") ", started " G.started "`n"
+    out := "EnUa Switcher " VERSION " diag " FormatTime(, "yyyy-MM-dd HH:mm:ss") ", started " G.started "`n"
     out .= "auto=" CFG.auto " ignoreInjected=" CFG.ignoreInjected " busy=" G.busy " queue=" G.queue.Length " hook=" (G.ih ? G.ih.InProgress : "none") "`n"
     out .= "keys: physical=" G.physKeys " injected=" G.injKeys " fixes=" G.fixes "`n"
     mods := ""
@@ -890,15 +914,16 @@ KeyDown(ev, quiet) {
     cur.us .= ch
     if quiet
         return
-    ; Цифра одразу після щойно виправленого слова («ghbdsn1») означає пароль або позначку, а не слово: повертаємо як було.
-    if cur.fixed && InStr("0123456789", ch) {
+    ; Цифра («ghbdsn1») або велика літера посередині («ghbDsn») одразу після виправлення означає пароль, назву
+    ; чи позначку, а не слово: повертаємо як було.
+    if cur.fixed && (InStr("0123456789", ch) || RegExMatch(cur.us, "[a-z][A-Z]$")) {
         last := G.last
         if last && last.epoch = G.epoch && last.lastTok == cur {
             G.last := 0
             idx := TokenIndex(last.first)
             if idx && ConvertRun(idx, GetLayout())
                 MarkRun(idx, "unsure")
-            Diag("revert", "digit typed right after a fix")
+            Diag("revert", "digit or capital typed right after a fix")
             return
         }
     }
@@ -909,12 +934,12 @@ KeyDown(ev, quiet) {
     if (G.snips.Count || G.snipsWord.Count) && IsSnippetPrefix(cur.us)
         return
     n := StrLen(cur.us)
-    if !CFG.auto || !G.allowed || cur.noAuto || cur.fixed || n < M.p["minLenMid"] || n > 40
+    if !CFG.auto || !G.allowed || cur.noAuto || cur.fixed || n < 3 || n > 40
         return
     lay := GetLayout()
     if lay = ""
         return
-    if Verdict(cur.us, lay, false, false) = "switch"
+    if Verdict(cur.us, lay, false, CtxConfident(G.tokens.Length)) = "switch"
         AutoFix(cur, lay)
 }
 
@@ -994,18 +1019,21 @@ Finalize(sep, quiet) {
         Diag("word", "len=" StrLen(t.us) " not checked: layout is neither EN nor UK")
         return
     }
-    ctx := false
-    if G.tokens.Length >= 2 {
-        prev := G.tokens[-2]
-        ctx := (prev.status = "keep" || prev.status = "fixed") && StrLen(prev.sep) = 1
-    }
-    v := Verdict(t.us, lay, true, ctx)
+    v := Verdict(t.us, lay, true, CtxConfident(G.tokens.Length - 1))
     Diag("word", "len=" StrLen(t.us) " " lay " -> " v)
     if v = "switch" {
         AutoFix(t, lay)
         return
     }
     t.status := v
+}
+
+; Чи слово з номером i впевнено належить поточній розкладці (і стоїть упритул до наступного, через один пробіл).
+CtxConfident(i) {
+    if i < 1
+        return false
+    prev := G.tokens[i]
+    return (prev.status = "keep" || prev.status = "fixed") && StrLen(prev.sep) = 1
 }
 
 TokenIndex(t) {
@@ -1424,7 +1452,8 @@ SimTest(outFile) {
         ["one-letter-a", "uk", "a ", "a ", "en", false, false],
         ["short-after-en", "en", "hello ys ", "hello ні ", "uk", false, false],
         ["one-letter-after-en", "en", "hello z ", "hello я ", "uk", false, false],
-        ["short-after-uk", "uk", "ghbdsn is ", "привіт is ", "en", false, false],
+        ["short-after-uk", "uk", "ghbdsn is ", "привіт ші ", "uk", false, false],
+        ["short-after-uk-2", "uk", "ghbdsn it ", "привіт it ", "en", false, false],
         ["en-short-own", "en", "this is a test i do ", "this is a test i do ", "en", false, false],
         ["uk-short-own", "uk", "z d ljvs s yt ", "я в домі і не ", "uk", false, false],
         ["one-letter-undo", "en", "d {Pause}d ", "d d ", "en", false, false],
@@ -1435,6 +1464,18 @@ SimTest(outFile) {
         ["short-rare-en", "uk", "key ", "key ", "en", false, false],
         ["name-own-en", "en", "hi tom ", "hi tom ", "en", false, false],
         ["name-own-uk", "uk", "jkz gfy ", "оля пан ", "uk", false, false],
+        ["start-uk", "en", "ghb", "при", "uk", false, false],
+        ["start-en", "uk", "the", "the", "en", false, false],
+        ["start-not-after-own", "en", "hello ghb", "hello ghb", "en", false, false],
+        ["start-tech", "en", "csv", "csv", "en", false, false],
+        ["apostrophe", "en", "j,``'rn ", "об'єкт ", "uk", false, false],
+        ["apostrophe-2", "en", "g``znm ", "п'ять ", "uk", false, false],
+        ["shared-word", "en", "gj j,kfcns ", "по області ", "uk", false, false],
+        ["punct-short", "en", "dsy lf' ", "він дає ", "uk", false, false],
+        ["ai-uk", "uk", "is ", "ші ", "uk", false, false],
+        ["is-then-en", "uk", "is there ", "is there ", "en", false, false],
+        ["slash-command", "en", "/help ", "/help ", "en", false, false],
+        ["backtick", "en", "``deploy`` ", "``deploy`` ", "en", false, false],
     ]
     out := "", fails := 0
     for c in cases {

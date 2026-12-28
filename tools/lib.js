@@ -17,15 +17,16 @@ const WORD_RE = {
 
 // Порогові значення. Одиниця оцінок: сотні біта (centibits), середнє на одну трійку літер.
 const DEFAULT_PARAMS = {
-  minLenMid: 4,        // з якої довжини слова вирішуємо, не чекаючи пробілу
+  minLenStart: 3,      // після стількох літер вирішуємо за списком характерних початків слів (0 вимикає)
+  minLenMid: 4,        // з якої довжини слова вирішуємо за словником і трійками, не чекаючи пробілу
   dKnown4: 150,        // потрібна перевага іншої розкладки на 4-й літері, якщо там початок відомого слова
   dKnown: 0,           // те саме з 5-ї літери
   dKnownFinal: -100,      // те саме для завершеного слова, яке є у словнику іншої мови
   minLenNgram: 5,      // мінімальна довжина для рішення лише за трійками літер (посеред слова)
   minLenNgramFinal: 4, // те саме для завершеного слова
   aMinNgram: -420,     // наскільки правдоподібним має бути слово в іншій розкладці
-  mMinNgram: -900,     // найгірша трійка в іншій розкладці не гірша за це
-  dNgram: 450,         // перевага іншої розкладки для рішення лише за трійками
+  mMinNgram: -1100,    // найгірша трійка в іншій розкладці не гірша за це
+  dNgram: 250,         // перевага іншої розкладки для рішення лише за трійками
   keepAvg: -450,       // слово вважаємо «своїм» у поточній розкладці, якщо оцінка не нижча
   invalidScore: -2000, // оцінка, якщо в слові стоять розділові знаки посередині
   shortMinPpm: 40,     // коротке слово (до 3 літер) мусить бути вживаним у мові
@@ -38,9 +39,10 @@ const DEFAULT_PARAMS = {
 };
 
 // Розділові знаки, які в англійському тексті природно стоять упритул до слова.
+// Сюди ж розмітка й адреси: «`code`», «**bold**», «/help», «#tag», «@name».
 // Усе інше на краю слова (наприклад, кома на початку: «,elm» = «будь») означає, що це не англійська.
-const EN_LEAD = '([{<"\'';
-const EN_TRAIL = '.,;:!?)]}>"\'';
+const EN_LEAD = '([{<"\'`*_/#@~';
+const EN_TRAIL = '.,;:!?)]}>"\'`*_~';
 
 // ---------- розкладка ----------
 function loadLayout(file) { return parseLayout(fs.readFileSync(file, 'utf8')); }
@@ -84,7 +86,7 @@ function readFreq(file, limit = Infinity) {
 
 // Повертає { words: [[word, count]...] (за спаданням частоти), total } лише з «чистих» слів мови.
 function loadLanguage(corpusDir, lang, opts = {}) {
-  const raw = readFreq(path.join(corpusDir, `${lang}_full.txt`), opts.rawLimit || Infinity);
+  const raw = readFreq(path.join(corpusDir, opts.file || `${lang}_full.txt`), opts.rawLimit || Infinity);
   let list = raw.filter(([w]) => WORD_RE[lang].test(w));
   if (lang === 'uk') list = dropRussian(list, corpusDir);
   const total = list.reduce((s, [, c]) => s + c, 0);
@@ -148,7 +150,7 @@ function trainTrigrams(words, lang, alpha = 0.1) {
 // ---------- розпізнавач ----------
 class Detector {
   constructor(model, params = {}) {
-    this.m = model;           // { layout, en:{tri,ctx,def,words(sorted),short(Map)}, uk:{...}, protected:Set }
+    this.m = model;           // { layout, en:{tri,ctx,def,words(sorted),short(Map),start(Set)}, uk:{...}, protected:Set }
     this.p = Object.assign({}, DEFAULT_PARAMS, params);
     this.protected = model.protected || new Set(); // вбудовані винятки (технічні скорочення)
     this.learned = [];                             // винятки, яких навчив користувач
@@ -229,7 +231,10 @@ class Detector {
     const exc = curLen > 0 && this.isException(cCur.s, final);
 
     if (L <= 3) {
-      if (!final) return 'unsure';
+      // Характерний початок («при», «the»): такі три літери в одній мові звичні, а в іншій слів на них немає.
+      // Після слова, яке впевнено належить поточній розкладці, не поспішаємо: вирішить четверта літера або пробіл.
+      if (!final) return L === p.minLenStart && us.length === L && !ctxConfident && !exc && this.m[alt].start.has(cAlt.s) ? 'switch' : 'unsure';
+      if (curLen >= 4 && this.isKnown(cur, cCur.s)) return 'keep'; // «сім'ї» в англійській розкладці читається як «csv» з розділовими знаками
       const fa = this.shortPpm(alt, cAlt.s);
       const fc = curLen > 0 ? this.shortPpm(cur, cCur.s) : 0;
       if (why) Object.assign(why, { fa, fc });
@@ -279,12 +284,13 @@ function saveModel(dir, model, params) {
     fs.writeFileSync(path.join(dir, `words-${lang}.txt`), L.words.join('\n') + '\n', 'utf8');
     const short = [...L.short].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, v]) => `${k}\t${v}`).join('\n');
     fs.writeFileSync(path.join(dir, `short-${lang}.tsv`), short + '\n', 'utf8');
+    fs.writeFileSync(path.join(dir, `start-${lang}.txt`), [...L.start].sort().join('\n') + '\n', 'utf8');
   }
   const pr = Object.entries(Object.assign({}, DEFAULT_PARAMS, params)).map(([k, v]) => `${k}\t${v}`).join('\n');
   fs.writeFileSync(path.join(dir, 'params.tsv'), pr + '\n', 'utf8');
 }
 
-const MODEL_FILES = ['layout.tsv', 'params.tsv', 'tri-en.tsv', 'tri-uk.tsv', 'ctx-en.tsv', 'ctx-uk.tsv', 'words-en.txt', 'words-uk.txt', 'short-en.tsv', 'short-uk.tsv'];
+const MODEL_FILES = ['layout.tsv', 'params.tsv', 'tri-en.tsv', 'tri-uk.tsv', 'ctx-en.tsv', 'ctx-uk.tsv', 'words-en.txt', 'words-uk.txt', 'short-en.tsv', 'short-uk.tsv', 'start-en.txt', 'start-uk.txt'];
 
 function loadModel(dir, layoutFile) {
   const files = {};
@@ -318,7 +324,8 @@ function parseModel(files) {
       const [k, v] = line.split('\t');
       short.set(k, parseFloat(v));
     }
-    model[lang] = { tri, ctx, def, words, short };
+    const start = new Set(lines(`start-${lang}.txt`).filter(Boolean));
+    model[lang] = { tri, ctx, def, words, short, start };
   }
   const params = {};
   for (const line of lines('params.tsv')) {
@@ -344,9 +351,38 @@ function buildLanguage(lang, known, total, extra = [], floor = []) {
     const ppm = Math.round((c / total) * 1e7) / 10;
     if (ppm >= 0.5) short.set(w, ppm);
   }
-  return { tri: t.tri, ctx: t.ctx, def: t.def, words, short };
+  return { tri: t.tri, ctx: t.ctx, def: t.def, words, short, start: new Set() };
 }
 
-const api = { DEFAULT_PARAMS, RE, WORD_RE, MODEL_FILES, loadLayout, parseLayout, readFreq, loadLanguage, dropRussian, trainTrigrams, Detector, saveModel, loadModel, parseModel, buildLanguage };
+// Характерні початки слів: три літери, з яких у мові lang починається не менше minPpm слів на мільйон,
+// а в іншій мові на тих самих клавішах не більше maxOtherPpm і щонайменше в ratio разів менше. protectedUs: технічні слова, їхні початки не чіпаємо.
+const START_OPTS = { len: 3, minPpm: 100, maxOtherPpm: 20, ratio: 1000 };
+function buildStarts(layout, lists, protectedUs = [], opts = {}) {
+  const o = Object.assign({}, START_OPTS, opts);
+  const toUs = (w) => { let r = ''; for (const ch of w) r += layout.uk2us.get(ch) ?? ch; return r; };
+  const ppm = { en: new Map(), uk: new Map() };
+  for (const lang of ['en', 'uk']) {
+    for (const [w, c] of lists[lang].words) {
+      const us = lang === 'uk' ? toUs(w) : w;
+      if (us.length < o.len) continue;
+      const k = us.slice(0, o.len);
+      ppm[lang].set(k, (ppm[lang].get(k) || 0) + (1e6 * c) / lists[lang].total);
+    }
+  }
+  const tech = new Set(protectedUs.map((w) => w.slice(0, o.len)));
+  const out = {};
+  for (const [lang, other] of [['en', 'uk'], ['uk', 'en']]) {
+    out[lang] = new Set();
+    for (const [k, v] of ppm[lang]) {
+      const rival = ppm[other].get(k) || 0;
+      if (!/^[a-z]+$/.test(k) || v < o.minPpm || rival > o.maxOtherPpm || v < o.ratio * Math.max(rival, 0.1)) continue;
+      if (lang === 'uk' && tech.has(k)) continue;
+      out[lang].add(lang === 'uk' ? [...k].map((ch) => layout.us2uk.get(ch)).join('') : k);
+    }
+  }
+  return out;
+}
+
+const api = { DEFAULT_PARAMS, RE, WORD_RE, MODEL_FILES, loadLayout, parseLayout, readFreq, loadLanguage, dropRussian, trainTrigrams, Detector, saveModel, loadModel, parseModel, buildLanguage, buildStarts };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else globalThis.LayoutLib = api;
